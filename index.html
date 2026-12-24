@@ -4,9 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101014">
-  <meta name="description" content="Meet Danken AI — your assistant for learning, writing, coding, and ideas.">
+  <meta name="description" content="Meet Danken AI — your assistant for learning, writing, coding, visual analysis, and ideas.">
+  <meta property="og:title" content="Danken AI — Your AI assistant">
+  <meta property="og:description" content="Your ideas, unlocked. Chat, learn, create, and explore with Danken AI.">
+  <meta name="robots" content="index,follow">
   <title>Danken AI — Your AI assistant</title>
   <link rel="stylesheet" href="/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -51,14 +58,29 @@
       </section>
       <footer class="composer-wrap">
         <form class="composer" id="chatForm">
+          <div id="attachmentPreview" class="attachment-preview" hidden></div>
           <textarea id="promptInput" rows="1" maxlength="8000" placeholder="Message Danken AI…" aria-label="Message Danken AI"></textarea>
+          <input id="fileInput" type="file" hidden multiple accept=".txt,.md,.csv,.json,.pdf,.docx,image/jpeg,image/png,image/webp">
+          <div class="extra-tools">
+            <button type="button" class="tool-btn" id="attachButton" title="Attach files">＋ Attach</button>
+            <button type="button" class="tool-btn" id="imageButton" title="Generate an image">✦ Create image</button>
+            <button type="button" class="tool-btn" id="recordButton" title="Record a voice note">● Voice note</button>
+            <button type="button" class="tool-btn" id="exportButton" title="Export conversation">↓ Export</button>
+          </div>
           <div class="composer-tools"><div class="composer-hint"><span class="hint-spark">✧</span> Curious minds welcome <span class="hint-separator">·</span> <span id="charCount">0 / 8000</span></div><button class="send-btn" id="sendButton" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
         </form>
-        <div class="disclaimer">Danken AI Tapanga Mistake tabesha. Im The Tribal Chief OTC 1 . <span>·</span> Built for curious minds.</div>
+        <div class="disclaimer">Danken AI · Founded by Chushi Danken (DC), The Head of the Table OTC1 ☝️ <span>·</span> Built for curious minds.</div>
       </footer>
     </main>
   </div>
   <div class="toast" id="toast" role="status"></div>
-  <dialog id="aboutDialog" class="about-dialog"><button class="dialog-close" id="closeAbout" aria-label="Close">×</button><div class="dialog-logo">D</div><h2>Meet Danken AI</h2><p>Your everyday partner for questions, ideas, learning, and getting things done.</p><p class="dialog-note">Powered by an AI model configured by the site owner. Conversations are stored in this browser only in this starter version.</p><button class="dialog-ok" id="aboutOk">Sounds good</button></dialog>
+  <dialog id="aboutDialog" class="about-dialog"><button class="dialog-close" id="closeAbout" aria-label="Close">×</button><div class="dialog-logo">D</div><h2>Meet Danken AI</h2><p>Your everyday partner for questions, ideas, learning, and getting things done.</p><p class="dialog-note">Created by Chushi Danken (DC), The Tribal Chief — The Head of the Table OTC1 ☝️</p>
+  <div class="founder-gallery">
+    <img src="/founder/chushi-danken-1.jpg" alt="Chushi Danken, founder of Danken AI">
+    <img src="/founder/chushi-danken-2.jpg" alt="Chushi Danken, founder of Danken AI">
+    <img src="/founder/chushi-danken-3.jpg" alt="Chushi Danken, founder of Danken AI">
+    <img src="/founder/chushi-danken-4.jpg" alt="Chushi Danken, founder of Danken AI">
+    <img src="/founder/chushi-danken-5.jpg" alt="Chushi Danken, founder of Danken AI">
+  </div><button class="dialog-ok" id="aboutOk">Sounds good</button></dialog>
 </body>
 </html>

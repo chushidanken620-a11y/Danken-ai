@@ -1,8 +1,8 @@
 {
   "name": "danken-ai",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "Danken AI — free-tier Cloudflare Pages + Workers AI website",
+  "description": "Danken AI \u2014 Cloudflare Pages assistant with chat, vision, image generation, voice and document export",
   "scripts": {},
   "license": "UNLICENSED"
 }
