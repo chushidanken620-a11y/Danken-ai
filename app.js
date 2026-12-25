@@ -31,8 +31,8 @@ function addMessage(role, content, actions = true) {
     img.alt = 'Chushi Danken, founder of Danken AI';
     img.loading = 'lazy';
 
-    const caption = document.createElement('h3');
-    caption.textContent = 'CHUSHI DANKEN (DC)';
+    const heading = document.createElement('h3');
+    heading.textContent = 'CHUSHI DANKEN (DC)';
 
     const bio = document.createElement('p');
     bio.textContent =
@@ -42,7 +42,7 @@ function addMessage(role, content, actions = true) {
     identity.textContent =
       'Founder of Danken AI • Smoke Sounds • OTC1 ☝️';
 
-    text.append(img, caption, bio, identity);
+    text.append(img, heading, bio, identity);
   } else {
     text.textContent = content;
   }
@@ -56,4 +56,37 @@ function addMessage(role, content, actions = true) {
   }
 
   return container;
+}
+
+
+// FOUNDER RECOGNITION AND PHOTO ROTATION
+
+let lastFounderPhoto = 0;
+
+function founderPhotoForPrompt(prompt) {
+  const p = String(prompt || '').toLowerCase();
+
+  const mentionsFounder =
+    /\botc\s*1\b|\bsmoke sounds\b|\bthe tribal chief\b|\btribal chief\b|\bchushi danken\b|\bdanken\b|\bfounder\b|\bhead of the table\b|\bdc\b/i.test(p);
+
+  if (!mentionsFounder) return 0;
+
+  let photo;
+
+  if (/\b(work|working|professional|office|business|formal)\b/i.test(p)) {
+    photo = 1;
+  } else if (/\b(tribal chief|head of the table|standing|full body)\b/i.test(p)) {
+    photo = 2;
+  } else if (/\b(casual|outdoor|outside)\b/i.test(p)) {
+    photo = 3;
+  } else {
+    const choices = [1, 2, 3, 4, 5].filter(
+      n => n !== lastFounderPhoto
+    );
+
+    photo = choices[Math.floor(Math.random() * choices.length)];
+  }
+
+  lastFounderPhoto = photo;
+  return photo;
 }
