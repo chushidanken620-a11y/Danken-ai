@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -24,69 +25,199 @@
         <div class="brand-name">danken<span>ai</span></div>
         <button class="icon-btn sidebar-close" id="closeSidebar" aria-label="Close sidebar">×</button>
       </div>
+
       <button class="new-chat" id="newChat"><span class="plus">＋</span> New chat <kbd>⌘ K</kbd></button>
       <div class="side-label">YOUR SPACE</div>
       <button class="side-link active" id="homeLink"><span class="side-icon">◈</span> Chat</button>
-      <div class="history-head"><span class="side-label">RECENT CHATS</span><button class="tiny-btn" id="clearHistory" title="Clear chat history">Clear</button></div>
-      <div class="history-list" id="historyList"><div class="history-empty">Your conversations will appear here.</div></div>
+
+      <div class="history-head">
+        <span class="side-label">RECENT CHATS</span>
+        <button class="tiny-btn" id="clearHistory" title="Clear chat history">Clear</button>
+      </div>
+
+      <div class="history-list" id="historyList">
+        <div class="history-empty">Your conversations will appear here.</div>
+      </div>
+
       <div class="sidebar-bottom">
-        <div class="status-dot"></div><div><strong>Danken AI</strong><small id="connectionLabel">Checking connection…</small></div>
+        <div class="status-dot"></div>
+        <div><strong>Danken AI</strong><small id="connectionLabel">Checking connection…</small></div>
         <button class="icon-btn more-btn" id="aboutButton" aria-label="About Danken AI">···</button>
       </div>
     </aside>
+
     <div class="mobile-scrim" id="scrim"></div>
+
     <main class="main-panel">
       <header class="topbar">
         <button class="icon-btn menu-btn" id="openSidebar" aria-label="Open sidebar">☰</button>
-        <div class="top-title"><span class="mini-mark">D</span> Danken AI <span class="model-chip"><span class="live-dot"></span> Assistant</span></div>
+        <div class="top-title">
+          <span class="mini-mark">D</span> Danken AI
+          <span class="model-chip"><span class="live-dot"></span> Assistant</span>
+        </div>
         <button class="share-btn" id="shareButton"><span>↗</span> Share</button>
       </header>
+
       <section class="chat-area" id="chatArea" aria-live="polite">
         <div class="welcome" id="welcome">
-          <div class="welcome-orb"><div class="orb-core">D</div><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="orb-spark spark-one">✦</span><span class="orb-spark spark-two">✧</span></div>
-          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR IDEAS, UNLOCKED <span class="eyebrow-line"></span></div>
+          <div class="welcome-orb">
+            <div class="orb-core">D</div>
+            <span class="orbit orbit-one"></span>
+            <span class="orbit orbit-two"></span>
+            <span class="orb-spark spark-one">✦</span>
+            <span class="orb-spark spark-two">✧</span>
+          </div>
+
+          <div class="eyebrow">
+            <span class="eyebrow-line"></span> YOUR IDEAS, UNLOCKED
+            <span class="eyebrow-line"></span>
+          </div>
+
           <h1>Ela, What Can OTC1 help<br>you <em>figure out?</em></h1>
-          <p class="welcome-copy">A little curiosity can take you a long way.<br>Ask anything — let's work it out together.</p>
+          <p class="welcome-copy">
+            A little curiosity can take you a long way.<br>
+            Ask anything — let's work it out together.
+          </p>
+
           <div class="suggestion-grid">
-            <button class="suggestion" data-prompt="Explain a difficult topic to me in simple terms."><span class="suggestion-icon violet">✳</span><span><strong>Learn something</strong><small>Make a tough topic simple</small></span><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion" data-prompt="Help me brainstorm a fresh idea for a project."><span class="suggestion-icon orange">✎</span><span><strong>Explore an idea</strong><small>Turn a thought into a plan</small></span><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion" data-prompt="Help me write something clear, polished, and engaging."><span class="suggestion-icon blue">⌘</span><span><strong>Write something</strong><small>Find the right words</small></span><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion" data-prompt="Help me understand and fix a piece of code."><span class="suggestion-icon green">{ }</span><span><strong>Build with code</strong><small>Debug, learn, create</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Explain a difficult topic to me in simple terms.">
+              <span class="suggestion-icon violet">✳</span>
+              <span><strong>Learn something</strong><small>Make a tough topic simple</small></span>
+              <span class="suggestion-arrow">↗</span>
+            </button>
+
+            <button class="suggestion" data-prompt="Help me brainstorm a fresh idea for a project.">
+              <span class="suggestion-icon orange">✎</span>
+              <span><strong>Explore an idea</strong><small>Turn a thought into a plan</small></span>
+              <span class="suggestion-arrow">↗</span>
+            </button>
+
+            <button class="suggestion" data-prompt="Help me write something clear, polished, and engaging.">
+              <span class="suggestion-icon blue">⌘</span>
+              <span><strong>Write something</strong><small>Find the right words</small></span>
+              <span class="suggestion-arrow">↗</span>
+            </button>
+
+            <button class="suggestion" data-prompt="Help me understand and fix a piece of code.">
+              <span class="suggestion-icon green">{ }</span>
+              <span><strong>Build with code</strong><small>Debug, learn, create</small></span>
+              <span class="suggestion-arrow">↗</span>
+            </button>
           </div>
         </div>
+
         <div class="messages" id="messages" hidden></div>
       </section>
+
       <footer class="composer-wrap">
         <form class="composer composer-compact" id="chatForm">
           <div id="attachmentPreview" class="attachment-preview" hidden></div>
+
           <div class="composer-main">
-            <button type="button" class="composer-icon-btn plus-btn" id="toolsToggle" aria-label="Open tools" aria-expanded="false">＋</button>
-            <textarea id="promptInput" rows="1" maxlength="8000" placeholder="Message OTC 1" aria-label="Message OTC 1"></textarea>
-            <button type="button" class="composer-icon-btn mic-btn" id="micButton" aria-label="Record voice note" title="Record a voice note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v4m-4 0h8"/></svg></button>
-            <button type="button" class="voice-mode-btn" id="voiceModeButton" aria-label="Start voice conversation" title="Start voice conversation"><svg class="voice-bars" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 11v6M9 6v16M14 10v8M19 4v20M24 9v10"/></svg><span class="voice-stop" aria-hidden="true">■</span></button>
-            <button class="send-btn compact-send-btn" id="sendButton" type="submit" aria-label="Send message" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+            <button type="button" class="composer-icon-btn plus-btn"
+              id="toolsToggle" aria-label="Open tools" aria-expanded="false">＋</button>
+
+            <textarea id="promptInput" rows="1" maxlength="8000"
+              placeholder="Message OTC 1" aria-label="Message OTC 1"></textarea>
+
+            <button type="button" class="composer-icon-btn mic-btn"
+              id="micButton" aria-label="Record voice note" title="Record a voice note">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/>
+                <path d="M19 11a7 7 0 0 1-14 0M12 18v4m-4 0h8"/>
+              </svg>
+            </button>
+
+            <button type="button" class="voice-mode-btn"
+              id="voiceModeButton" aria-label="Start voice conversation"
+              title="Start voice conversation">
+              <svg class="voice-bars" viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M4 11v6M9 6v16M14 10v8M19 4v20M24 9v10"/>
+              </svg>
+              <span class="voice-stop" aria-hidden="true">■</span>
+            </button>
+
+            <button class="send-btn compact-send-btn" id="sendButton"
+              type="submit" aria-label="Send message" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 19V5M6 11l6-6 6 6"/>
+              </svg>
+            </button>
           </div>
-          <input id="fileInput" type="file" hidden multiple accept=".txt,.md,.csv,.json,.pdf,.docx,image/jpeg,image/png,image/webp">
+
+          <input id="fileInput" type="file" hidden multiple
+            accept=".txt,.md,.csv,.json,.pdf,.docx,image/jpeg,image/png,image/webp">
+
           <div class="extra-tools" id="extraTools" hidden>
             <button type="button" class="tool-btn" id="attachButton" title="Attach files">＋ Attach</button>
             <button type="button" class="tool-btn" id="imageButton" title="Generate an image">✦ Create image</button>
             <button type="button" class="tool-btn" id="recordButton" title="Record a voice note">● Voice note</button>
             <button type="button" class="tool-btn" id="exportButton" title="Export conversation">↓ Export</button>
           </div>
-          <div class="composer-meta"><span id="voiceStatus" aria-live="polite"></span><span id="charCount">0 / 8000</span></div>
+
+          <div class="composer-meta">
+            <span id="voiceStatus" aria-live="polite"></span>
+            <span id="charCount">0 / 8000</span>
+          </div>
         </form>
-        <div class="disclaimer">Danken AI · Founded by Chushi Danken (DC), The Head of the Table OTC1 ☝️ <span>·</span> Built for curious minds.</div>
+
+        <div class="disclaimer">
+          Danken AI · Founded by Chushi Danken (DC), The Head of the Table OTC1 ☝️
+          <span>·</span> Built for curious minds.
+        </div>
       </footer>
     </main>
   </div>
+
   <div class="toast" id="toast" role="status"></div>
-  <dialog id="aboutDialog" class="about-dialog"><button class="dialog-close" id="closeAbout" aria-label="Close">×</button><div class="dialog-logo">D</div><h2>Meet Danken AI</h2><p>Your everyday partner for questions, ideas, learning, and getting things done.</p><p class="dialog-note">Created by Chushi Danken (DC), The Tribal Chief — The Head of the Table OTC1 ☝️</p>
-  <div class="founder-gallery">
-    <img src="/founder/chushi-danken-1.jpg" alt="Chushi Danken, founder of Danken AI">
-    <img src="/founder/chushi-danken-2.jpg" alt="Chushi Danken, founder of Danken AI">
-    <img src="/founder/chushi-danken-3.jpg" alt="Chushi Danken, founder of Danken AI">
-    <img src="/founder/chushi-danken-4.jpg" alt="Chushi Danken, founder of Danken AI">
-    <img src="/founder/chushi-danken-5.jpg" alt="Chushi Danken, founder of Danken AI">
-  </div><button class="dialog-ok" id="aboutOk">Sounds good</button></dialog>
+
+  <dialog id="aboutDialog" class="about-dialog">
+    <button class="dialog-close" id="closeAbout" aria-label="Close">×</button>
+    <div class="dialog-logo">D</div>
+    <h2>Meet Danken AI</h2>
+    <p>Your everyday partner for questions, ideas, learning, and getting things done.</p>
+    <p class="dialog-note">
+      Created by Chushi Danken (DC), The Tribal Chief — The Head of the Table OTC1 ☝️
+    </p>
+
+    <div class="founder-gallery">
+      <img src="/founder/chushi-danken-1.jpg" alt="Chushi Danken, founder of Danken AI">
+      <img src="/founder/chushi-danken-2.jpg" alt="Chushi Danken, founder of Danken AI">
+      <img src="/founder/chushi-danken-3.jpg" alt="Chushi Danken, founder of Danken AI">
+      <img src="/founder/chushi-danken-4.jpg" alt="Chushi Danken, founder of Danken AI">
+      <img src="/founder/chushi-danken-5.jpg" alt="Chushi Danken, founder of Danken AI">
+    </div>
+
+    <button class="dialog-ok" id="aboutOk">Sounds good</button>
+  </dialog>
+
+  <!-- Close the tools menu when the user clicks outside or selects a tool. -->
+  <script>
+    window.addEventListener("load", () => {
+      const menu = document.getElementById("extraTools");
+      const toggle = document.getElementById("toolsToggle");
+
+      if (!menu || !toggle) return;
+
+      function closeToolsMenu() {
+        menu.hidden = true;
+        toggle.setAttribute("aria-expanded", "false");
+      }
+
+      document.addEventListener("pointerdown", (event) => {
+        if (menu.hidden) return;
+
+        if (!menu.contains(event.target) && !toggle.contains(event.target)) {
+          closeToolsMenu();
+        }
+      });
+
+      menu.addEventListener("click", (event) => {
+        if (event.target.closest(".tool-btn")) {
+          closeToolsMenu();
+        }
+      });
+    });
+  </script>
 </body>
 </html>
