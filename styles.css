@@ -751,13 +751,24 @@ button {
   stroke-linejoin: round;
 }
 
+/* TOOLS MENU - HIDDEN UNTIL OPENED */
+
 .extra-tools {
-  display: flex;
+  display: none;
   flex-wrap: wrap;
   gap: 8px;
   padding: 10px 5px 4px;
   border-top: 1px solid #ffffff12;
   margin-top: 8px;
+}
+
+.extra-tools:not([hidden]) {
+  display: flex;
+}
+
+.extra-tools[hidden],
+[hidden] {
+  display: none !important;
 }
 
 .tool-btn {
@@ -1110,6 +1121,16 @@ button {
   outline-offset: 2px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* TABLET AND MOBILE */
 
 @media (min-height: 850px) {
@@ -1279,7 +1300,7 @@ button {
     max-width: 88%;
   }
 
-  .extra-tools {
+  .extra-tools:not([hidden]) {
     gap: 6px;
   }
 
@@ -1294,46 +1315,4 @@ button {
 }
 
 @media (max-width: 360px) {
-  .suggestion-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .suggestion {
-    padding: 10px;
-  }
-
-  .suggestion-arrow {
-    display: block;
-  }
-
-  .welcome {
-    padding-top: 18px;
-  }
-
-  .eyebrow {
-    font-size: 8px;
-    letter-spacing: 1.7px;
-  }
-
-  .model-chip {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    anima
-/* Keep hidden interface elements hidden */
-[hidden] {
-  display: none !important;
-}
-
-/* Tools menu: opened using the + button */
-.extra-tools:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-}
+  
