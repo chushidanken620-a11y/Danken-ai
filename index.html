@@ -57,17 +57,23 @@
         <div class="messages" id="messages" hidden></div>
       </section>
       <footer class="composer-wrap">
-        <form class="composer" id="chatForm">
+        <form class="composer composer-compact" id="chatForm">
           <div id="attachmentPreview" class="attachment-preview" hidden></div>
-          <textarea id="promptInput" rows="1" maxlength="8000" placeholder="Message Danken AI…" aria-label="Message Danken AI"></textarea>
+          <div class="composer-main">
+            <button type="button" class="composer-icon-btn plus-btn" id="toolsToggle" aria-label="Open tools" aria-expanded="false">＋</button>
+            <textarea id="promptInput" rows="1" maxlength="8000" placeholder="Message OTC 1" aria-label="Message OTC 1"></textarea>
+            <button type="button" class="composer-icon-btn mic-btn" id="micButton" aria-label="Record voice note" title="Record a voice note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v4m-4 0h8"/></svg></button>
+            <button type="button" class="voice-mode-btn" id="voiceModeButton" aria-label="Start voice conversation" title="Start voice conversation"><svg class="voice-bars" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 11v6M9 6v16M14 10v8M19 4v20M24 9v10"/></svg><span class="voice-stop" aria-hidden="true">■</span></button>
+            <button class="send-btn compact-send-btn" id="sendButton" type="submit" aria-label="Send message" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+          </div>
           <input id="fileInput" type="file" hidden multiple accept=".txt,.md,.csv,.json,.pdf,.docx,image/jpeg,image/png,image/webp">
-          <div class="extra-tools">
+          <div class="extra-tools" id="extraTools" hidden>
             <button type="button" class="tool-btn" id="attachButton" title="Attach files">＋ Attach</button>
             <button type="button" class="tool-btn" id="imageButton" title="Generate an image">✦ Create image</button>
             <button type="button" class="tool-btn" id="recordButton" title="Record a voice note">● Voice note</button>
             <button type="button" class="tool-btn" id="exportButton" title="Export conversation">↓ Export</button>
           </div>
-          <div class="composer-tools"><div class="composer-hint"><span class="hint-spark">✧</span> Curious minds welcome <span class="hint-separator">·</span> <span id="charCount">0 / 8000</span></div><button class="send-btn" id="sendButton" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+          <div class="composer-meta"><span id="voiceStatus" aria-live="polite"></span><span id="charCount">0 / 8000</span></div>
         </form>
         <div class="disclaimer">Danken AI · Founded by Chushi Danken (DC), The Head of the Table OTC1 ☝️ <span>·</span> Built for curious minds.</div>
       </footer>

@@ -26,10 +26,26 @@ function addMessage(role, content, actions = true) {
   const avatar = document.createElement('div'); avatar.className = 'message-avatar'; avatar.textContent = role === 'assistant' ? 'D' : 'Y';
   const body = document.createElement('div'); body.className = 'message-body';
   if (role === 'assistant') { const name = document.createElement('div'); name.className = 'message-name'; name.textContent = 'Danken AI'; body.append(name); }
-  const text = document.createElement('div'); text.className = 'message-text'; text.textContent = content; body.append(text);
-  container.append(avatar, body); $('messages').append(container);
+  const text = document.createElement('div'); text.className = 'message-text';
+  const photoMatch = role === 'assistant' && /^\[FOUNDER_PHOTO:([1-5])\]$/.exec(content.trim());
+  if (photoMatch) {
+    const n = photoMatch[1];
+    const img = document.createElement('img'); img.className = 'founder-chat-photo'; img.src = `/founder/chushi-danken-${n}.jpg`; img.alt = 'Chushi Danken, founder of Danken AI';
+    img.loading = 'lazy'; text.append(img);
+    const caption = document.createElement('p'); caption.textContent = 'Chushi Danken — Founder of Danken AI, The Head of the Table OTC1 ☝️'; text.append(caption);
+  } else text.textContent = content;
+  body.append(text); container.append(avatar, body); $('messages').append(container);
   if (role === 'assistant' && actions) addMessageActions(container, content);
   return container;
+}
+function founderPhotoForPrompt(prompt) {
+  const p = prompt.toLowerCase();
+  if (!/(chushi|danken|founder|tribal chief|head of the table|otc\\s*1)/i.test(p) ||
+      !/(photo|picture|image|show me|see him|what does he look like|portrait)/i.test(p)) return 0;
+  if (/(work|working|professional|office|business|formal)/i.test(p)) return 1;
+  if (/(tribal chief|head of the table|full.?body|standing)/i.test(p)) return 2;
+  if (/(casual|outdoor|outside)/i.test(p)) return 3;
+  return 2;
 }
 function showTyping() { const el = document.createElement('article'); el.className = 'message'; el.id = 'typingIndicator'; const avatar = document.createElement('div'); avatar.className = 'message-avatar'; avatar.textContent = 'D'; const body = document.createElement('div'); body.className = 'message-body'; const name = document.createElement('div'); name.className = 'message-name'; name.textContent = 'Danken AI is thinking'; const dots = document.createElement('div'); dots.className = 'typing'; for (let i=0;i<3;i++) dots.append(document.createElement('span')); body.append(name,dots); el.append(avatar,body); $('messages').append(el); scrollToBottom(); }
 function scrollToBottom() { requestAnimationFrame(() => { $('chatArea').scrollTop = $('chatArea').scrollHeight; }); }
@@ -39,13 +55,22 @@ function closeSidebar() { $('sidebar').classList.remove('open'); $('scrim').clas
 let pendingFiles = [];
 async function sendMessage(text) {
   text=text.trim(); if((!text&&!pendingFiles.length)||busy)return;
+  if(text && !pendingFiles.length){
+    const photo=founderPhotoForPrompt(text);
+    if(photo){
+      const chat=ensureChat();chat.messages.push({role:'user',content:text},{role:'assistant',content:`[FOUNDER_PHOTO:${photo}]`});
+      chat.updatedAt=Date.now();if(chat.messages.filter(m=>m.role==='user').length===1)chat.title=text.slice(0,36);
+      $('welcome').hidden=true;$('messages').hidden=false;addMessage('user',text,false);addMessage('assistant',`[FOUNDER_PHOTO:${photo}]`,true);
+      $('promptInput').value='';updateCounter();$('promptInput').style.height='auto';$('sendButton').hidden=true;$('voiceModeButton').hidden=false;saveChats();renderHistory();scrollToBottom();return `[FOUNDER_PHOTO:${photo}]`;
+    }
+  }
   const images=pendingFiles.filter(f=>f.imageData).map(f=>f.imageData);
   const fileContext=pendingFiles.map(f=>`[Attached file: ${f.name}]\n${f.text||f.note||'Image supplied for visual analysis.'}`).join('\n\n');
   const combined=[text,fileContext].filter(Boolean).join('\n\n');
   const chat=ensureChat();chat.messages.push({role:'user',content:combined});chat.updatedAt=Date.now();
   if(chat.messages.filter(m=>m.role==='user').length===1)chat.title=(text||'Attached files').slice(0,36);
   $('welcome').hidden=true;$('messages').hidden=false;addMessage('user',combined,false);saveChats();renderHistory();
-  pendingFiles=[];renderAttachments();$('promptInput').value='';updateCounter();$('promptInput').style.height='auto';
+  pendingFiles=[];renderAttachments();$('promptInput').value='';updateCounter();$('promptInput').style.height='auto';$('sendButton').hidden=true;$('voiceModeButton').hidden=false;
   busy=true;$('sendButton').disabled=true;showTyping();let bubble=null;
   try{
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream'},body:JSON.stringify({messages:chat.messages.slice(-14),images})});
@@ -56,7 +81,7 @@ async function sendMessage(text) {
       for(const event of events){for(const line of event.split(/\r?\n/)){if(!line.startsWith('data:'))continue;const raw=line.slice(5).trim();if(raw==='[DONE]'){done=true;break}if(!raw)continue;try{const obj=JSON.parse(raw);const piece=typeof obj.response==='string'?obj.response:(typeof obj.text==='string'?obj.text:'');if(piece){answer+=piece;target.textContent=answer;scrollToBottom()}}catch{}}if(done)break}
     }
     if(!answer.trim())throw new Error('The AI returned an empty answer.');
-    chat.messages.push({role:'assistant',content:answer});chat.updatedAt=Date.now();saveChats();addMessageActions(bubble,answer);renderHistory();
+    chat.messages.push({role:'assistant',content:answer});chat.updatedAt=Date.now();saveChats();addMessageActions(bubble,answer);renderHistory();return answer;
   }catch(e){$('typingIndicator')?.remove();bubble?.remove();addMessage('assistant',`Sorry — ${e.message||'Something went wrong.'}\nYou can try again.`,true);showToast(e.message||'Request failed')}
   finally{busy=false;$('sendButton').disabled=false;$('promptInput').focus();scrollToBottom()}
 }
@@ -116,6 +141,70 @@ async function extractFile(file){
  }
  throw new Error(`Unsupported file type: ${ext}`);
 }
+
+// OTC 1 compact composer controls
+$('toolsToggle')?.addEventListener('click',()=>{
+ const panel=$('extraTools'),open=panel.hidden;panel.hidden=!open;
+ $('toolsToggle').setAttribute('aria-expanded',String(open));
+ $('toolsToggle').classList.toggle('active',open);
+});
+$('promptInput')?.addEventListener('input',()=>{
+ const hasText=$('promptInput').value.trim().length>0;
+ $('sendButton').hidden=!hasText;
+ $('voiceModeButton').hidden=hasText;
+});
+let noteRecorder=null,noteChunks=[];
+async function transcribeBlob(blob){
+ const form=new FormData();form.append('audio',blob,'voice-note.webm');
+ const r=await fetch('/api/transcribe',{method:'POST',body:form});const d=await r.json();
+ if(!r.ok)throw new Error(d.error||'Transcription failed');return d.text;
+}
+$('micButton')?.addEventListener('click',async()=>{
+ if(noteRecorder?.state==='recording'){noteRecorder.stop();$('micButton').classList.remove('recording');return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});noteRecorder=new MediaRecorder(stream);noteChunks=[];
+  noteRecorder.ondataavailable=e=>{if(e.data.size)noteChunks.push(e.data)};
+  noteRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$('voiceStatus').textContent='Transcribing voice note…';
+   try{$('promptInput').value=($('promptInput').value+' '+await transcribeBlob(new Blob(noteChunks,{type:noteRecorder.mimeType||'audio/webm'}))).trim();$('promptInput').dispatchEvent(new Event('input'));updateCounter();showToast('Voice note transcribed')}
+   catch(e){showToast(e.message)}finally{$('voiceStatus').textContent='';}
+  };
+  noteRecorder.start();$('micButton').classList.add('recording');showToast('Recording voice note — tap microphone to stop');
+ }catch{showToast('Microphone permission was denied or recording is unavailable.')}
+});
+let voiceModeActive=false,voiceRecorder=null,voiceStream=null,voiceChunks=[];
+function setVoiceMode(active,status=''){
+ voiceModeActive=active;$('voiceModeButton').classList.toggle('recording',!!active);
+ $('voiceModeButton').setAttribute('aria-label',active?'Stop recording':'Start voice conversation');
+ $('voiceStatus').textContent=status;
+}
+async function startVoiceTurn(){
+ try{
+  voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  voiceRecorder=new MediaRecorder(voiceStream);voiceChunks=[];
+  voiceRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data)};
+  voiceRecorder.onstop=async()=>{
+   voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;
+   $('voiceStatus').textContent='Transcribing your message…';
+   try{
+    const transcript=await transcribeBlob(new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'}));
+    $('voiceStatus').textContent='OTC 1 is thinking…';
+    const answer=await sendMessage(transcript);
+    if(answer && !answer.startsWith('[FOUNDER_PHOTO:')){$('voiceStatus').textContent='OTC 1 is speaking…';await speakText(answer);}
+    $('voiceStatus').textContent='Tap the blue button to speak again';
+   }catch(e){showToast(e.message);$('voiceStatus').textContent='Tap the blue button to try again';}
+  };
+  voiceRecorder.start();setVoiceMode(true,'Listening — tap the blue button when you finish speaking');
+ }catch{setVoiceMode(false,'');showToast('Allow microphone access to use voice conversation.')}
+}
+$('voiceModeButton')?.addEventListener('click',()=>{
+ if(voiceModeActive){
+  setVoiceMode(false,'Processing your voice message…');
+  if(voiceRecorder?.state==='recording')voiceRecorder.stop();
+  return;
+ }
+ startVoiceTurn();
+});
+
 $('attachButton')?.addEventListener('click',()=>$('fileInput').click());
 $('fileInput')?.addEventListener('change',async e=>{
  for(const file of Array.from(e.target.files||[]).slice(0,5)){try{if(file.size>15*1024*1024)throw new Error('Each file must be under 15 MB.');if(file.type.startsWith('image/')&&pendingFiles.filter(f=>f.imageData).length>=3)throw new Error('Attach up to three images per message.');pendingFiles.push(await extractFile(file))}catch(err){showToast(`${file.name}: ${err.message}`)}}
@@ -129,15 +218,9 @@ $('imageButton')?.addEventListener('click',async()=>{
  }catch(err){showToast(err.message)}
 });
 let recorder=null,recordedChunks=[];
-$('recordButton')?.addEventListener('click',async()=>{
- if(recorder?.state==='recording'){recorder.stop();$('recordButton').textContent='● Voice note';return}
- try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);recordedChunks=[];recorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};
- recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(recordedChunks,{type:recorder.mimeType||'audio/webm'});const form=new FormData();form.append('audio',blob,'voice-note.webm');showToast('Transcribing voice note…');
-  try{const r=await fetch('/api/transcribe',{method:'POST',body:form});const d=await r.json();if(!r.ok)throw new Error(d.error||'Transcription failed');$('promptInput').value=($('promptInput').value+' '+d.text).trim();updateCounter();showToast('Transcript added to message')}catch(err){showToast(err.message)}
- };recorder.start();$('recordButton').textContent='■ Stop recording';showToast('Recording. Tap Stop when finished.');
- }catch{showToast('Microphone permission was denied or recording is unavailable.')}
-});
-async function speakText(text){try{const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text.slice(0,1500)})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Speech unavailable');const audio=new Audio(`data:audio/mpeg;base64,${d.audio}`);await audio.play()}catch(e){showToast(e.message)}}
+$('recordButton')?.addEventListener('click',()=>$('micButton')?.click());
+
+async function speakText(text){try{const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text.slice(0,1500)})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Speech unavailable');const audio=new Audio(`data:audio/mpeg;base64,${d.audio}`);await audio.play();return true}catch(e){showToast(e.message);return false}}
 $('exportButton')?.addEventListener('click',()=>{
  const chat=activeChat();if(!chat?.messages?.length){showToast('No conversation to export');return}
  const content=chat.messages.map(m=>`${m.role==='user'?'You':'Danken AI'}:\n${m.content}`).join('\n\n---\n\n');
@@ -156,4 +239,5 @@ $('shareButton').addEventListener('click', async () => { try { if (navigator.sha
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); newChat(); } if (e.key === 'Escape') closeSidebar(); });
 async function checkStatus() { try { const r = await fetch('/api/status'); const s = await r.json(); $('connectionLabel').textContent = s.ready ? `Connected · ${s.provider}` : 'AI setup needed'; $('connectionLabel').style.color = s.ready ? '#9b91c6' : '#d8a87d'; } catch { $('connectionLabel').textContent = 'Server unavailable'; } }
 renderHistory(); checkStatus();
+$('sendButton').hidden=!$('promptInput').value.trim();$('voiceModeButton').hidden=!!$('promptInput').value.trim();
 if (chats.length) { const latest = chats.slice().sort((a,b)=>b.updatedAt-a.updatedAt)[0]; if (latest?.messages?.length) loadChat(latest.id); }

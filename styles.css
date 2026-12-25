@@ -47,3 +47,44 @@
 .attachment-chip{cursor:pointer}
 .attachment-chip:hover{border-color:var(--accent)}
 .founder-gallery img{background:#25232e}
+
+
+/* OTC 1 compact ChatGPT-inspired composer */
+.composer-compact{padding:9px 10px;border-radius:999px;background:#29292d;border:1px solid #505057;box-shadow:0 2px 8px #0003}
+.composer-compact:focus-within{border-color:#666873;box-shadow:0 0 0 2px #ffffff08}
+.composer-main{display:flex;align-items:center;gap:10px;min-height:46px}
+.composer-compact textarea{flex:1;min-width:0;min-height:28px;max-height:120px;padding:5px 2px;font-size:15px;line-height:1.45;align-self:center}
+.composer-compact textarea::placeholder{color:#aaa9b0}
+.composer-icon-btn{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:0;background:transparent;color:#f5f5f7;border-radius:50%;font-size:31px;font-weight:300;line-height:1}
+.composer-icon-btn:hover{background:#ffffff12}
+.composer-icon-btn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mic-btn{flex-basis:34px;width:34px;height:36px}
+.voice-mode-btn{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:0;border-radius:50%;background:#3985f6;color:white;box-shadow:0 2px 8px #0003;transition:transform .16s,filter .16s}
+.voice-mode-btn:hover{filter:brightness(1.1);transform:scale(1.04)}
+.voice-mode-btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.voice-mode-btn .voice-stop{display:none;font-size:17px}
+.voice-mode-btn.recording{background:#d94b5b;animation:voice-pulse 1.4s infinite}
+.voice-mode-btn.recording .voice-bars{display:none}
+.voice-mode-btn.recording .voice-stop{display:block}
+@keyframes voice-pulse{50%{box-shadow:0 0 0 7px #d94b5b25}}
+.compact-send-btn{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:#3985f6;color:white}
+.compact-send-btn svg{stroke:white}
+.composer-meta{display:flex;justify-content:space-between;min-height:0;padding:0 8px;color:#85838d;font-size:10px}
+.composer-meta:has(#voiceStatus:empty){display:none}
+.composer-meta #voiceStatus:not(:empty){color:#9bbcff}
+.composer-compact .extra-tools{padding:10px 5px 4px;border-top:1px solid #ffffff12;margin-top:8px}
+.composer-compact .tool-btn{background:#34343a;border-color:#55555e;color:#e4e4e8}
+.composer-compact .attachment-preview{padding:7px 5px}
+.composer-wrap{max-width:850px;padding:10px 20px calc(12px + env(safe-area-inset-bottom))}
+.composer-wrap>.disclaimer{display:none}
+@media(max-width:760px){
+ .composer-wrap{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+ .composer-compact{padding:7px 8px}
+ .composer-main{gap:7px;min-height:44px}
+ .composer-compact textarea{font-size:15px}
+ .composer-icon-btn{flex-basis:34px;width:34px;height:34px}
+ .voice-mode-btn{flex-basis:44px;width:44px;height:44px}
+ .compact-send-btn{flex-basis:40px;width:40px;height:40px}
+}
+
+.founder-chat-photo{display:block;width:min(100%,340px);max-height:460px;object-fit:cover;border-radius:14px;border:1px solid #ffffff20;margin:4px 0 10px}.founder-chat-photo+ p{color:#c9c4d4;font-size:12px}
