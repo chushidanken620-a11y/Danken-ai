@@ -172,149 +172,151 @@ $('micButton')?.addEventListener('click',async()=>{
  }catch{showToast('Microphone permission was denied or recording is unavailable.')}
 });
 let voiceModeActive=false;
-let realtimeStarting=false;
-let realtimePeer=null;
-let realtimeChannel=null;
-let realtimeMic=null;
-let realtimeAudio=null;
-let realtimeAttempt=0;
+let speechRecognition=null;
+let speechRestartTimer=null;
+let voiceRequestInProgress=false;
+let voiceSessionId=0;
 
 function setVoiceMode(active,status=''){
  voiceModeActive=active;
  $('voiceModeButton').classList.toggle('recording',!!active);
- $('voiceModeButton').setAttribute('aria-label',active?'End live voice conversation':'Start live voice conversation');
- $('voiceModeButton').title=active?'End live voice conversation':'Start live voice conversation';
+ $('voiceModeButton').setAttribute('aria-label',active?'End voice conversation':'Start voice conversation');
+ $('voiceModeButton').title=active?'End voice conversation':'Start voice conversation';
  $('voiceStatus').textContent=status;
 }
 
-function stopRealtimeVoice(message='Live conversation ended.'){
- // Invalidate any connection attempt that is still awaiting permissions/network.
- realtimeAttempt++;
- realtimeStarting=false;
- realtimeChannel?.close();
- realtimeChannel=null;
- if(realtimeMic){realtimeMic.getTracks().forEach(track=>track.stop());realtimeMic=null;}
- if(realtimePeer){realtimePeer.onconnectionstatechange=null;realtimePeer.close();realtimePeer=null;}
- if(realtimeAudio){realtimeAudio.pause();realtimeAudio.srcObject=null;realtimeAudio=null;}
+function stopFreeVoice(message='Voice conversation ended.'){
+ voiceSessionId++;
+ clearTimeout(speechRestartTimer);
+ speechRestartTimer=null;
+ if(speechRecognition){
+  speechRecognition.onresult=null;
+  speechRecognition.onerror=null;
+  speechRecognition.onend=null;
+  try{speechRecognition.stop()}catch{}
+  speechRecognition=null;
+ }
+ window.speechSynthesis?.cancel();
+ voiceRequestInProgress=false;
  setVoiceMode(false,message);
 }
 
-function handleRealtimeEvent(raw){
- let event;
- try{event=JSON.parse(raw)}catch{return}
- switch(event.type){
-  case 'input_audio_buffer.speech_started':
-   $('voiceStatus').textContent='Listening…';
-   break;
-  case 'input_audio_buffer.speech_stopped':
-   $('voiceStatus').textContent='OTC 1 is thinking…';
-   break;
-  case 'response.created':
-   $('voiceStatus').textContent='OTC 1 is responding… You can interrupt anytime.';
-   break;
-  case 'response.output_audio.done':
-  case 'response.done':
-   $('voiceStatus').textContent='Connected — speak naturally. You can interrupt anytime.';
-   break;
-  case 'error':
-   showToast(event.error?.message||'The live voice session reported an error.');
-   break;
- }
+function speakWithBrowser(text){
+ return new Promise(resolve=>{
+  if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){
+   showToast('Speech playback is not supported in this browser.');
+   resolve(false);return;
+  }
+  const clean=String(text||'').replace(/\[FOUNDER_PHOTO:[1-5]\]/g,'Chushi Danken, founder of Danken AI.').trim();
+  if(!clean){resolve(true);return;}
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(clean.slice(0,4000));
+  utterance.lang=navigator.language||'en-US';
+  utterance.rate=1;
+  utterance.pitch=1;
+  utterance.onend=()=>resolve(true);
+  utterance.onerror=()=>resolve(false);
+  window.speechSynthesis.speak(utterance);
+ });
 }
 
-async function startRealtimeVoice(){
- if(realtimeStarting||voiceModeActive){stopRealtimeVoice();return}
- if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){
-  showToast('Live voice needs a supported browser and microphone permission.');
-  return;
- }
+function createSpeechRecognition(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition)return null;
+ const recognition=new SpeechRecognition();
+ recognition.lang=navigator.language||'en-US';
+ recognition.continuous=false;
+ recognition.interimResults=false;
+ recognition.maxAlternatives=1;
+ return recognition;
+}
 
- const attempt=++realtimeAttempt;
- realtimeStarting=true;
- setVoiceMode(true,'Requesting microphone access…');
- try{
-  // Ask for microphone permission directly from the button interaction.
-  const microphone=await navigator.mediaDevices.getUserMedia({
-   audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}
-  });
-  if(attempt!==realtimeAttempt){microphone.getTracks().forEach(t=>t.stop());return}
-  realtimeMic=microphone;
+function scheduleFreeVoiceRestart(session){
+ clearTimeout(speechRestartTimer);
+ if(!voiceModeActive||session!==voiceSessionId||voiceRequestInProgress)return;
+ speechRestartTimer=setTimeout(()=>startListeningAgain(session),500);
+}
 
-  $('voiceStatus').textContent='Securing a live voice session…';
-  const tokenResponse=await fetch('/api/realtime-token',{
-   method:'POST',
-   headers:{'Accept':'application/json'}
-  });
-  const tokenData=await tokenResponse.json().catch(()=>({}));
-  if(!tokenResponse.ok||!tokenData.value)throw new Error(tokenData.error||'Could not create a secure live voice session.');
-  if(attempt!==realtimeAttempt)return;
-
-  const peer=new RTCPeerConnection();
-  realtimePeer=peer;
-  peer.ontrack=event=>{
-   if(attempt!==realtimeAttempt)return;
-   const audio=new Audio();
-   audio.autoplay=true;
-   audio.playsInline=true;
-   audio.srcObject=event.streams?.[0]||new MediaStream([event.track]);
-   realtimeAudio=audio;
-   audio.play().catch(()=>{
-    $('voiceStatus').textContent='Connected. If you cannot hear OTC 1, check your phone media volume.';
-   });
-  };
-  peer.onconnectionstatechange=()=>{
-   if(attempt!==realtimeAttempt)return;
-   if(peer.connectionState==='failed'){
-    showToast('The live voice connection failed. Please try again.');
-    stopRealtimeVoice('Connection failed. Tap to try again.');
+function startListeningAgain(session){
+ if(!voiceModeActive||session!==voiceSessionId||voiceRequestInProgress)return;
+ const recognition=createSpeechRecognition();
+ if(!recognition){stopFreeVoice('Speech recognition is unavailable in this browser.');return;}
+ speechRecognition=recognition;
+ recognition.onstart=()=>{
+  if(session===voiceSessionId)$('voiceStatus').textContent='Listening… Speak to OTC 1.';
+ };
+ recognition.onresult=async event=>{
+  if(session!==voiceSessionId||!voiceModeActive)return;
+  const transcript=Array.from(event.results||[])
+   .filter(result=>result.isFinal)
+   .map(result=>result[0]?.transcript||'')
+   .join(' ').trim();
+  if(!transcript)return;
+  voiceRequestInProgress=true;
+  $('voiceStatus').textContent='OTC 1 is thinking…';
+  try{
+   const reply=await sendMessage(transcript);
+   if(session!==voiceSessionId||!voiceModeActive)return;
+   if(reply&&typeof reply==='string'&&!reply.startsWith('[FOUNDER_PHOTO:')){
+    $('voiceStatus').textContent='OTC 1 is speaking…';
+    await speakWithBrowser(reply);
+   }else if(reply?.startsWith?.('[FOUNDER_PHOTO:')){
+    await speakWithBrowser('Here is the founder photo you requested.');
    }
-  };
-  microphone.getAudioTracks().forEach(track=>peer.addTrack(track,microphone));
-
-  const channel=peer.createDataChannel('oai-events');
-  realtimeChannel=channel;
-  channel.onmessage=event=>handleRealtimeEvent(event.data);
-  channel.onopen=()=>{
-   if(attempt!==realtimeAttempt)return;
-   realtimeStarting=false;
-   $('voiceStatus').textContent='Connected — speak naturally. You can interrupt OTC 1 anytime.';
-  };
-
-  const offer=await peer.createOffer();
-  await peer.setLocalDescription(offer);
-  if(attempt!==realtimeAttempt)return;
-
-  $('voiceStatus').textContent='Connecting to OTC 1…';
-  const sdpResponse=await fetch('https://api.openai.com/v1/realtime/calls',{
-   method:'POST',
-   headers:{
-    'Authorization':`Bearer ${tokenData.value}`,
-    'Content-Type':'application/sdp'
-   },
-   body:peer.localDescription.sdp
-  });
-  const answerSdp=await sdpResponse.text();
-  if(!sdpResponse.ok){
-   let detail='';
-   try{detail=JSON.parse(answerSdp).error?.message||''}catch{}
-   throw new Error(detail||'OpenAI rejected the live voice connection. Check Realtime API access and billing.');
+  }finally{
+   voiceRequestInProgress=false;
+   if(voiceModeActive&&session===voiceSessionId){
+    $('voiceStatus').textContent='Preparing to listen…';
+    scheduleFreeVoiceRestart(session);
+   }
   }
-  if(attempt!==realtimeAttempt)return;
-  await peer.setRemoteDescription({type:'answer',sdp:answerSdp});
-  // The data channel opening confirms that the event path is ready.
-  $('voiceStatus').textContent='Connecting audio…';
- }catch(error){
-  if(attempt===realtimeAttempt){
-   stopRealtimeVoice(error.message||'Could not start live voice. Please try again.');
-   showToast(error.message||'Could not start live voice.');
+ };
+ recognition.onerror=event=>{
+  if(session!==voiceSessionId||!voiceModeActive)return;
+  if(event.error==='not-allowed'||event.error==='service-not-allowed'){
+   stopFreeVoice('Microphone permission was denied. Allow microphone access and try again.');
+   showToast('Allow microphone access to use voice mode.');
+  }else if(event.error!=='no-speech'&&event.error!=='aborted'){
+   $('voiceStatus').textContent='Speech recognition interrupted. Restarting…';
   }
+ };
+ recognition.onend=()=>{
+  if(speechRecognition===recognition)speechRecognition=null;
+  if(voiceModeActive&&session===voiceSessionId&&!voiceRequestInProgress)scheduleFreeVoiceRestart(session);
+ };
+ try{recognition.start()}catch{
+  if(voiceModeActive&&session===voiceSessionId)scheduleFreeVoiceRestart(session);
  }
 }
+
+async function startFreeVoice(){
+ if(voiceModeActive){stopFreeVoice();return;}
+ if(!navigator.mediaDevices?.getUserMedia){
+  showToast('Voice mode needs microphone access in a supported browser.');return;
+ }
+ if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){
+  showToast('This browser does not support speech recognition. Try Google Chrome.');return;
+ }
+ if(!('speechSynthesis' in window)){
+  showToast('This browser does not support spoken replies.');return;
+ }
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  stream.getTracks().forEach(track=>track.stop());
+ }catch{
+  showToast('Microphone permission was denied. Allow microphone access and try again.');return;
+ }
+ const session=++voiceSessionId;
+ setVoiceMode(true,'Starting free voice mode…');
+ showToast('Free voice mode started. Speak naturally.');
+ startListeningAgain(session);
+}
+
 $('voiceModeButton')?.addEventListener('click',()=>{
- if(realtimeStarting||voiceModeActive)stopRealtimeVoice();
- else startRealtimeVoice();
+ if(voiceModeActive)stopFreeVoice();
+ else startFreeVoice();
 });
-window.addEventListener('pagehide',()=>stopRealtimeVoice(''));
+window.addEventListener('pagehide',()=>stopFreeVoice(''));
 
 $('attachButton')?.addEventListener('click',()=>$('fileInput').click());
 $('fileInput')?.addEventListener('change',async e=>{
