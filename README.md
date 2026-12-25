@@ -14,6 +14,7 @@ This ZIP already contains the website at the project root. Keep this structure w
 - `functions/api/image.js`
 - `functions/api/transcribe.js`
 - `functions/api/speak.js`
+- `functions/api/realtime-token.js` — securely creates short-lived OpenAI Realtime client credentials.
 - `founder/` — the five founder gallery photographs
 - `PXL_20261013_113749010.PORTRAIT~2.jpg` — welcome-screen background image
 
@@ -30,6 +31,7 @@ Do not create a `public/` folder around these files. The root-level `index.html`
 - Text-to-image generation with FLUX.1 schnell.
 - Voice-note recording and transcription with Whisper.
 - Read-aloud audio using Deepgram Aura-2.
+- Live speech-to-speech voice conversations using the OpenAI Realtime API over WebRTC. The browser receives only a short-lived client secret; the permanent OpenAI API key stays in a Cloudflare Pages secret.
 - Response downloads in TXT, Markdown, PDF and Word (DOCX).
 - Conversation export in Markdown.
 - Responsive mobile layout.
@@ -43,7 +45,24 @@ The Pages project needs a Workers AI binding:
 3. Add a binding with the variable name exactly `AI`.
 4. Save the setting and redeploy when Cloudflare requests it.
 
-The `AI` binding is used by every server-side AI endpoint. A connected binding does not guarantee that every model is enabled or that the account has enough usage allowance.
+The `AI` binding is used by the existing Cloudflare Workers AI endpoints. A connected binding does not guarantee that every model is enabled or that the account has enough usage allowance.
+
+### OpenAI Realtime live voice setup
+
+The live-call button uses the OpenAI Realtime API with browser WebRTC. It is separate from the existing voice-note recorder and read-aloud endpoint.
+
+1. An adult account owner should create or use an OpenAI API Platform project, enable billing, and create a project API key with the required Realtime API access.
+2. In Cloudflare, open **Workers & Pages → Danken AI → Settings → Variables and Secrets** (the exact labels can vary).
+3. Add a **Secret** named exactly `OPENAI_API_KEY` and paste the permanent project API key as its value. Do not add the key to GitHub, `app.js`, `index.html`, or this ZIP.
+4. Save the secret and redeploy the Pages project.
+5. Open `https://danken-ai.pages.dev/api/status`. The JSON should report `features.liveVoice: true` once the secret is available to the deployed function.
+6. Open the site over HTTPS, tap the blue voice button, and allow microphone access. Speak naturally; the server-side voice activity detection is configured to let you interrupt Danken AI while it is speaking. Tap the button again to end the call.
+
+The Cloudflare endpoint `POST /api/realtime-token` calls OpenAI's `POST /v1/realtime/client_secrets` and returns only the short-lived `value` credential. The browser then negotiates WebRTC using `POST /v1/realtime/calls`. The permanent key is never sent to the browser. The client secret is configured to expire after 10 minutes; an already-started session can continue after the credential expires.
+
+**Public-site protection note:** Danken AI currently has no user login. The endpoint checks the browser request origin and keeps credentials short-lived, but an origin check is not user authentication and does not prevent scripted usage or API-cost abuse. Before broad public promotion, configure Cloudflare rate limiting / WAF protections for `/api/realtime-token`, monitor OpenAI usage, and consider adding user authentication or a challenge. Never assume a temporary client secret makes an unrestricted public endpoint abuse-proof.
+
+Realtime voice uses OpenAI API billing and is separate from the Cloudflare Workers AI allowance. A valid API key alone does not guarantee access: project billing, model access, browser microphone permissions, and the live WebRTC connection must all be tested on the deployed site.
 
 ### First-time vision model permission
 
@@ -66,7 +85,7 @@ The earlier MeloTTS model used in the first development package has been replace
 - Image data is sent to the vision endpoint when the message is submitted. Images are not saved in the chat history.
 - The current project does not have user accounts, shared cloud memory, a robust distributed rate limiter, or a CAPTCHA. Anyone who can access the public site may consume the Workers AI allowance.
 - Scanned PDFs do not have OCR in this version. If a PDF has no selectable text, Danken AI may not be able to extract its contents.
-- The voice feature is push-to-record voice-note transcription plus generated spoken replies. It is not a continuous, full-duplex live calling system.
+- The separate microphone / voice-note tool remains push-to-record transcription. The blue voice-call button is wired for continuous OpenAI Realtime WebRTC speech-to-speech; it must still pass the live deployment test checklist before being described as working.
 - PDF and Word exports are generated in the browser using third-party CDN libraries. An internet connection is needed for those libraries to load.
 
 ## Safe staging test checklist
@@ -79,8 +98,10 @@ After deployment is explicitly approved, test each feature in this order:
 4. Generate a simple image and confirm it appears and downloads.
 5. Record a short voice note and confirm a transcript is inserted into the composer.
 6. Use Read aloud and confirm audio plays.
-7. Download one response as TXT, Markdown, PDF and Word.
-8. Open About and verify all five founder photos load.
+7. Configure `OPENAI_API_KEY`, tap the blue voice-call button, and verify that a continuous two-way conversation starts, AI audio plays, and speaking over the AI interrupts its response.
+8. End the live call and confirm the microphone indicator stops and the microphone is released.
+9. Download one response as TXT, Markdown, PDF and Word.
+10. Open About and verify all five founder photos load.
 
 Do not announce the features as live until the real Cloudflare endpoints pass these tests. Model availability, account permissions, quotas and output formats must be confirmed on the actual Cloudflare account.
 
@@ -93,4 +114,7 @@ Do not announce the features as live until the real Cloudflare endpoints pass th
 - [Whisper transcription](https://developers.cloudflare.com/workers-ai/models/whisper/)
 - [Deepgram Aura-2 speech](https://developers.cloudflare.com/workers-ai/models/aura-2-en/)
 - [Pages Functions](https://developers.cloudflare.com/pages/functions/)
+- [OpenAI Realtime API guide](https://developers.openai.com/api/docs/guides/realtime)
+- [OpenAI WebRTC guide](https://developers.openai.com/api/docs/guides/voice-webrtc)
+- [OpenAI Realtime client secrets API](https://developers.openai.com/api/reference/resources/realtime/subresources/client_secrets/methods/create)
 

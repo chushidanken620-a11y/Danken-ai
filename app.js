@@ -171,39 +171,150 @@ $('micButton')?.addEventListener('click',async()=>{
   noteRecorder.start();$('micButton').classList.add('recording');showToast('Recording voice note — tap microphone to stop');
  }catch{showToast('Microphone permission was denied or recording is unavailable.')}
 });
-let voiceModeActive=false,voiceRecorder=null,voiceStream=null,voiceChunks=[];
+let voiceModeActive=false;
+let realtimeStarting=false;
+let realtimePeer=null;
+let realtimeChannel=null;
+let realtimeMic=null;
+let realtimeAudio=null;
+let realtimeAttempt=0;
+
 function setVoiceMode(active,status=''){
- voiceModeActive=active;$('voiceModeButton').classList.toggle('recording',!!active);
- $('voiceModeButton').setAttribute('aria-label',active?'Stop recording':'Start voice conversation');
+ voiceModeActive=active;
+ $('voiceModeButton').classList.toggle('recording',!!active);
+ $('voiceModeButton').setAttribute('aria-label',active?'End live voice conversation':'Start live voice conversation');
+ $('voiceModeButton').title=active?'End live voice conversation':'Start live voice conversation';
  $('voiceStatus').textContent=status;
 }
-async function startVoiceTurn(){
- try{
-  voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
-  voiceRecorder=new MediaRecorder(voiceStream);voiceChunks=[];
-  voiceRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data)};
-  voiceRecorder.onstop=async()=>{
-   voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;
-   $('voiceStatus').textContent='Transcribing your message…';
-   try{
-    const transcript=await transcribeBlob(new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'}));
-    $('voiceStatus').textContent='OTC 1 is thinking…';
-    const answer=await sendMessage(transcript);
-    if(answer && !answer.startsWith('[FOUNDER_PHOTO:')){$('voiceStatus').textContent='OTC 1 is speaking…';await speakText(answer);}
-    $('voiceStatus').textContent='Tap the blue button to speak again';
-   }catch(e){showToast(e.message);$('voiceStatus').textContent='Tap the blue button to try again';}
-  };
-  voiceRecorder.start();setVoiceMode(true,'Listening — tap the blue button when you finish speaking');
- }catch{setVoiceMode(false,'');showToast('Allow microphone access to use voice conversation.')}
+
+function stopRealtimeVoice(message='Live conversation ended.'){
+ // Invalidate any connection attempt that is still awaiting permissions/network.
+ realtimeAttempt++;
+ realtimeStarting=false;
+ realtimeChannel?.close();
+ realtimeChannel=null;
+ if(realtimeMic){realtimeMic.getTracks().forEach(track=>track.stop());realtimeMic=null;}
+ if(realtimePeer){realtimePeer.onconnectionstatechange=null;realtimePeer.close();realtimePeer=null;}
+ if(realtimeAudio){realtimeAudio.pause();realtimeAudio.srcObject=null;realtimeAudio=null;}
+ setVoiceMode(false,message);
 }
-$('voiceModeButton')?.addEventListener('click',()=>{
- if(voiceModeActive){
-  setVoiceMode(false,'Processing your voice message…');
-  if(voiceRecorder?.state==='recording')voiceRecorder.stop();
+
+function handleRealtimeEvent(raw){
+ let event;
+ try{event=JSON.parse(raw)}catch{return}
+ switch(event.type){
+  case 'input_audio_buffer.speech_started':
+   $('voiceStatus').textContent='Listening…';
+   break;
+  case 'input_audio_buffer.speech_stopped':
+   $('voiceStatus').textContent='OTC 1 is thinking…';
+   break;
+  case 'response.created':
+   $('voiceStatus').textContent='OTC 1 is responding… You can interrupt anytime.';
+   break;
+  case 'response.output_audio.done':
+  case 'response.done':
+   $('voiceStatus').textContent='Connected — speak naturally. You can interrupt anytime.';
+   break;
+  case 'error':
+   showToast(event.error?.message||'The live voice session reported an error.');
+   break;
+ }
+}
+
+async function startRealtimeVoice(){
+ if(realtimeStarting||voiceModeActive){stopRealtimeVoice();return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){
+  showToast('Live voice needs a supported browser and microphone permission.');
   return;
  }
- startVoiceTurn();
+
+ const attempt=++realtimeAttempt;
+ realtimeStarting=true;
+ setVoiceMode(true,'Requesting microphone access…');
+ try{
+  // Ask for microphone permission directly from the button interaction.
+  const microphone=await navigator.mediaDevices.getUserMedia({
+   audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}
+  });
+  if(attempt!==realtimeAttempt){microphone.getTracks().forEach(t=>t.stop());return}
+  realtimeMic=microphone;
+
+  $('voiceStatus').textContent='Securing a live voice session…';
+  const tokenResponse=await fetch('/api/realtime-token',{
+   method:'POST',
+   headers:{'Accept':'application/json'}
+  });
+  const tokenData=await tokenResponse.json().catch(()=>({}));
+  if(!tokenResponse.ok||!tokenData.value)throw new Error(tokenData.error||'Could not create a secure live voice session.');
+  if(attempt!==realtimeAttempt)return;
+
+  const peer=new RTCPeerConnection();
+  realtimePeer=peer;
+  peer.ontrack=event=>{
+   if(attempt!==realtimeAttempt)return;
+   const audio=new Audio();
+   audio.autoplay=true;
+   audio.playsInline=true;
+   audio.srcObject=event.streams?.[0]||new MediaStream([event.track]);
+   realtimeAudio=audio;
+   audio.play().catch(()=>{
+    $('voiceStatus').textContent='Connected. If you cannot hear OTC 1, check your phone media volume.';
+   });
+  };
+  peer.onconnectionstatechange=()=>{
+   if(attempt!==realtimeAttempt)return;
+   if(peer.connectionState==='failed'){
+    showToast('The live voice connection failed. Please try again.');
+    stopRealtimeVoice('Connection failed. Tap to try again.');
+   }
+  };
+  microphone.getAudioTracks().forEach(track=>peer.addTrack(track,microphone));
+
+  const channel=peer.createDataChannel('oai-events');
+  realtimeChannel=channel;
+  channel.onmessage=event=>handleRealtimeEvent(event.data);
+  channel.onopen=()=>{
+   if(attempt!==realtimeAttempt)return;
+   realtimeStarting=false;
+   $('voiceStatus').textContent='Connected — speak naturally. You can interrupt OTC 1 anytime.';
+  };
+
+  const offer=await peer.createOffer();
+  await peer.setLocalDescription(offer);
+  if(attempt!==realtimeAttempt)return;
+
+  $('voiceStatus').textContent='Connecting to OTC 1…';
+  const sdpResponse=await fetch('https://api.openai.com/v1/realtime/calls',{
+   method:'POST',
+   headers:{
+    'Authorization':`Bearer ${tokenData.value}`,
+    'Content-Type':'application/sdp'
+   },
+   body:peer.localDescription.sdp
+  });
+  const answerSdp=await sdpResponse.text();
+  if(!sdpResponse.ok){
+   let detail='';
+   try{detail=JSON.parse(answerSdp).error?.message||''}catch{}
+   throw new Error(detail||'OpenAI rejected the live voice connection. Check Realtime API access and billing.');
+  }
+  if(attempt!==realtimeAttempt)return;
+  await peer.setRemoteDescription({type:'answer',sdp:answerSdp});
+  // The data channel opening confirms that the event path is ready.
+  $('voiceStatus').textContent='Connecting audio…';
+ }catch(error){
+  if(attempt===realtimeAttempt){
+   stopRealtimeVoice(error.message||'Could not start live voice. Please try again.');
+   showToast(error.message||'Could not start live voice.');
+  }
+ }
+}
+$('voiceModeButton')?.addEventListener('click',()=>{
+ if(realtimeStarting||voiceModeActive)stopRealtimeVoice();
+ else startRealtimeVoice();
 });
+window.addEventListener('pagehide',()=>stopRealtimeVoice(''));
 
 $('attachButton')?.addEventListener('click',()=>$('fileInput').click());
 $('fileInput')?.addEventListener('change',async e=>{
