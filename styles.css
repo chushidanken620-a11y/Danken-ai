@@ -1325,3 +1325,15 @@ button {
   *::before,
   *::after {
     anima
+/* Keep hidden interface elements hidden */
+[hidden] {
+  display: none !important;
+}
+
+/* Tools menu: opened using the + button */
+.extra-tools:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
