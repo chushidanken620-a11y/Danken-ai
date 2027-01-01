@@ -47,25 +47,84 @@ function addMessage(role, content, actions = true) {
 
   if (photoMatch) {
     const n = photoMatch[1];
+    const imageUrl = `/founder/chushi-danken-${n}.jpg`;
+    const photoCard = document.createElement('div');
+    photoCard.className = 'founder-photo-card';
+
+    const loader = document.createElement('div');
+    loader.className = 'founder-photo-loader';
+    loader.setAttribute('role', 'status');
+    loader.setAttribute('aria-live', 'polite');
+    const progressLabel = document.createElement('div');
+    progressLabel.className = 'founder-photo-progress-label';
+    progressLabel.textContent = '0%';
+    const progressTrack = document.createElement('div');
+    progressTrack.className = 'founder-photo-progress-track';
+    const progressBar = document.createElement('div');
+    progressBar.className = 'founder-photo-progress-bar';
+    progressTrack.append(progressBar);
+    loader.append(progressLabel, progressTrack);
+    photoCard.append(loader);
 
     const img = document.createElement('img');
     img.className = 'founder-chat-photo';
-    img.src = `/founder/chushi-danken-${n}.jpg`;
     img.alt = 'Chushi Danken, founder of Danken AI';
-    img.loading = 'lazy';
+    img.loading = 'eager';
+    img.tabIndex = 0;
+    img.setAttribute('role', 'button');
+    img.setAttribute('aria-label', 'Enlarge founder photograph');
+    img.hidden = true;
 
     const heading = document.createElement('h3');
     heading.textContent = 'CHUSHI DANKEN (DC)';
-
     const bio = document.createElement('p');
     bio.textContent =
       'Chushi Danken, popularly known as DC, OTC1, The Tribal Chief and The Head of the Table, is the founder of Danken AI and the creator behind Smoke Sounds. He is a digital creator and technology enthusiast focused on building digital platforms, AI experiences and creative projects.';
-
     const identity = document.createElement('p');
     identity.textContent =
       'Founder of Danken AI • Smoke Sounds • OTC1 ☝️';
 
-    text.append(img, heading, bio, identity);
+    const revealPhoto = () => {
+      let progress = 0;
+      const started = performance.now();
+      const duration = 1500;
+      const animate = (now) => {
+        progress = Math.min(99, Math.floor(((now - started) / duration) * 100));
+        progressLabel.textContent = `${progress}%`;
+        progressBar.style.width = `${progress}%`;
+        if (progress < 99) requestAnimationFrame(animate);
+        else {
+          progressLabel.textContent = '100%';
+          progressBar.style.width = '100%';
+          setTimeout(() => {
+            loader.remove();
+            img.hidden = false;
+            photoCard.append(img);
+            scrollToBottom();
+          }, 180);
+        }
+      };
+      requestAnimationFrame(animate);
+    };
+
+    const preloader = new Image();
+    preloader.onload = () => { img.src = imageUrl; revealPhoto(); };
+    preloader.onerror = () => {
+      progressLabel.textContent = 'Image unavailable';
+      progressTrack.hidden = true;
+    };
+    preloader.src = imageUrl;
+
+    const openViewer = () => openFounderPhotoViewer(imageUrl, img.alt);
+    img.addEventListener('click', openViewer);
+    img.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openViewer();
+      }
+    });
+
+    text.append(photoCard, heading, bio, identity);
   } else {
     text.textContent = content;
   }
@@ -79,6 +138,65 @@ function addMessage(role, content, actions = true) {
   }
 
   return container;
+}
+
+
+let founderViewerInstalled = false;
+function openFounderPhotoViewer(imageUrl, altText) {
+  if (!founderViewerInstalled) {
+    const style = document.createElement('style');
+    style.id = 'founder-photo-viewer-styles';
+    style.textContent = `
+      .founder-photo-loader{width:min(100%,520px);height:260px;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;border-radius:14px;overflow:hidden}
+      .founder-photo-progress-label{color:#fff;font-size:14px;font-weight:600;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+      .founder-photo-progress-track{width:68%;height:5px;background:#242424;border-radius:99px;overflow:hidden}
+      .founder-photo-progress-bar{height:100%;width:0;background:#8b7bff;border-radius:99px;transition:width .08s linear}
+      .founder-chat-photo{display:block;max-width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:14px;cursor:zoom-in}
+      .founder-photo-viewer{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:16px}
+      .founder-photo-viewer[hidden]{display:none}
+      .founder-photo-viewer img{max-width:100%;max-height:78vh;object-fit:contain;border-radius:10px}
+      .founder-photo-viewer-actions{display:flex;align-items:center;gap:12px}
+      .founder-photo-viewer button,.founder-photo-viewer a{border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+      .founder-photo-download{background:#8b7bff;color:#fff}.founder-photo-close{background:#292929;color:#fff}
+    `;
+    document.head.append(style);
+    founderViewerInstalled = true;
+  }
+  let viewer = document.getElementById('founderPhotoViewer');
+  if (!viewer) {
+    viewer = document.createElement('div');
+    viewer.id = 'founderPhotoViewer';
+    viewer.className = 'founder-photo-viewer';
+    viewer.hidden = true;
+    viewer.setAttribute('role', 'dialog');
+    viewer.setAttribute('aria-modal', 'true');
+    viewer.setAttribute('aria-label', 'Founder photograph');
+    const large = document.createElement('img');
+    large.id = 'founderPhotoViewerImage';
+    const actions = document.createElement('div');
+    actions.className = 'founder-photo-viewer-actions';
+    const download = document.createElement('a');
+    download.id = 'founderPhotoDownload';
+    download.className = 'founder-photo-download';
+    download.textContent = 'Download picture';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'founder-photo-close';
+    close.textContent = 'Close';
+    close.addEventListener('click', () => { viewer.hidden = true; });
+    viewer.addEventListener('click', (event) => { if (event.target === viewer) viewer.hidden = true; });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !viewer.hidden) viewer.hidden = true; });
+    actions.append(download, close);
+    viewer.append(large, actions);
+    document.body.append(viewer);
+  }
+  const large = document.getElementById('founderPhotoViewerImage');
+  const download = document.getElementById('founderPhotoDownload');
+  large.src = imageUrl;
+  large.alt = altText;
+  download.href = imageUrl;
+  download.download = 'chushi-danken-founder.jpg';
+  viewer.hidden = false;
 }
 
 let lastFounderPhoto = 0;
