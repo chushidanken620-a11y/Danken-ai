@@ -46,6 +46,22 @@ function addMessage(role, content, actions = true) {
     /^\[FOUNDER_PHOTO:([1-5])\]$/.exec(content.trim());
 
   if (photoMatch) {
+    if (!document.getElementById('founder-photo-loader-styles')) {
+      const loaderStyle = document.createElement('style');
+      loaderStyle.id = 'founder-photo-loader-styles';
+      loaderStyle.textContent = `
+        .founder-photo-card{width:100%;max-width:520px}
+        .founder-photo-loader{width:100%;height:clamp(230px,58vw,360px);min-height:230px;background:#050505;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;border-radius:14px;overflow:hidden;box-sizing:border-box;padding:20px}
+        .founder-photo-loading-logo{font-size:clamp(58px,15vw,112px);font-weight:950;line-height:1;letter-spacing:-.075em;white-space:nowrap;background:linear-gradient(110deg,#ff3d5a 0%,#ff9a35 22%,#ffe45e 42%,#38e0b5 62%,#4b9cff 82%,#c477ff 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:otcLogoFlow 2.2s linear infinite,otcLogoFloat 2.8s ease-in-out infinite;transform-origin:center;will-change:transform;max-width:100%}
+        @keyframes otcLogoFlow{to{background-position:220% 0}}
+        @keyframes otcLogoFloat{0%,100%{transform:translateY(0) rotate(-1deg) scale(1)}50%{transform:translateY(-13px) rotate(1deg) scale(1.035)}}
+        .founder-photo-progress-label{color:#fff;font-size:14px;font-weight:600;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+        .founder-photo-progress-track{width:68%;height:5px;background:#242424;border-radius:99px;overflow:hidden}
+        .founder-photo-progress-bar{height:100%;width:0;background:#8b7bff;border-radius:99px;transition:width .08s linear}
+        .founder-chat-photo{display:block;max-width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:14px;cursor:zoom-in}
+      `;
+      document.head.append(loaderStyle);
+    }
     const n = photoMatch[1];
     const imageUrl = `/founder/chushi-danken-${n}.jpg`;
     const photoCard = document.createElement('div');
@@ -55,6 +71,9 @@ function addMessage(role, content, actions = true) {
     loader.className = 'founder-photo-loader';
     loader.setAttribute('role', 'status');
     loader.setAttribute('aria-live', 'polite');
+    const logo = document.createElement('div');
+    logo.className = 'founder-photo-loading-logo';
+    logo.textContent = 'OTC-1';
     const progressLabel = document.createElement('div');
     progressLabel.className = 'founder-photo-progress-label';
     progressLabel.textContent = '0%';
@@ -63,7 +82,7 @@ function addMessage(role, content, actions = true) {
     const progressBar = document.createElement('div');
     progressBar.className = 'founder-photo-progress-bar';
     progressTrack.append(progressBar);
-    loader.append(progressLabel, progressTrack);
+    loader.append(logo, progressLabel, progressTrack);
     photoCard.append(loader);
 
     const img = document.createElement('img');
@@ -77,17 +96,22 @@ function addMessage(role, content, actions = true) {
 
     const heading = document.createElement('h3');
     heading.textContent = 'CHUSHI DANKEN (DC)';
+    heading.hidden = true;
     const bio = document.createElement('p');
+    bio.hidden = true;
     bio.textContent =
       'Chushi Danken, popularly known as DC, OTC1, The Tribal Chief and The Head of the Table, is the founder of Danken AI and the creator behind Smoke Sounds. He is a digital creator and technology enthusiast focused on building digital platforms, AI experiences and creative projects.';
     const identity = document.createElement('p');
+    identity.hidden = true;
     identity.textContent =
       'Founder of Danken AI • Smoke Sounds • OTC1 ☝️';
 
+    let resolvePhotoReady;
+    photoCard._readyPromise = new Promise(resolve => { resolvePhotoReady = resolve; });
     const revealPhoto = () => {
       let progress = 0;
       const started = performance.now();
-      const duration = 1500;
+      const duration = 5000;
       const animate = (now) => {
         progress = Math.min(99, Math.floor(((now - started) / duration) * 100));
         progressLabel.textContent = `${progress}%`;
@@ -100,6 +124,10 @@ function addMessage(role, content, actions = true) {
             loader.remove();
             img.hidden = false;
             photoCard.append(img);
+            heading.hidden = false;
+            bio.hidden = false;
+            identity.hidden = false;
+            resolvePhotoReady();
             scrollToBottom();
           }, 180);
         }
@@ -112,6 +140,10 @@ function addMessage(role, content, actions = true) {
     preloader.onerror = () => {
       progressLabel.textContent = 'Image unavailable';
       progressTrack.hidden = true;
+      heading.hidden = false;
+      bio.hidden = false;
+      identity.hidden = false;
+      resolvePhotoReady();
     };
     preloader.src = imageUrl;
 
@@ -125,6 +157,7 @@ function addMessage(role, content, actions = true) {
     });
 
     text.append(photoCard, heading, bio, identity);
+    requestAnimationFrame(scrollToBottom);
   } else {
     text.textContent = content;
   }
@@ -147,7 +180,10 @@ function openFounderPhotoViewer(imageUrl, altText) {
     const style = document.createElement('style');
     style.id = 'founder-photo-viewer-styles';
     style.textContent = `
-      .founder-photo-loader{width:min(100%,520px);height:260px;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;border-radius:14px;overflow:hidden}
+      .founder-photo-loader{width:min(100%,520px);height:clamp(230px,58vw,360px);min-height:230px;background:#050505;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;border-radius:14px;overflow:hidden;box-sizing:border-box;padding:20px}
+      .founder-photo-loading-logo{font-size:clamp(58px,15vw,112px);font-weight:950;line-height:1;letter-spacing:-.075em;white-space:nowrap;background:linear-gradient(110deg,#ff3d5a 0%,#ff9a35 22%,#ffe45e 42%,#38e0b5 62%,#4b9cff 82%,#c477ff 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:otcLogoFlow 2.2s linear infinite,otcLogoFloat 2.8s ease-in-out infinite;text-shadow:0 0 28px rgba(112,104,255,.14);transform-origin:center;will-change:transform;max-width:100%}
+      @keyframes otcLogoFlow{to{background-position:220% 0}}
+      @keyframes otcLogoFloat{0%,100%{transform:translateY(0) rotate(-1deg) scale(1)}50%{transform:translateY(-13px) rotate(1deg) scale(1.035)}}
       .founder-photo-progress-label{color:#fff;font-size:14px;font-weight:600;letter-spacing:.08em;font-variant-numeric:tabular-nums}
       .founder-photo-progress-track{width:68%;height:5px;background:#242424;border-radius:99px;overflow:hidden}
       .founder-photo-progress-bar{height:100%;width:0;background:#8b7bff;border-radius:99px;transition:width .08s linear}
@@ -257,6 +293,8 @@ async function sendMessage(text) {
         await new Promise(resolve=>setTimeout(resolve,750));
         $('typingIndicator')?.remove();
         const founderBubble=addMessage('assistant',founderToken,true);
+        const photoCard=founderBubble.querySelector('.founder-photo-card');
+        if(photoCard?._readyPromise) await photoCard._readyPromise;
         const bio=founderBubble.querySelector('.message-text p');
         if(bio){
           const fullBio=bio.textContent;bio.textContent='';
