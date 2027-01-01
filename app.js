@@ -310,4 +310,24 @@ $('imageButton')?.addEventListener('click',async()=>{
 let recorder=null,recordedChunks=[];
 $('recordButton')?.addEventListener('click',()=>$('micButton')?.click());
 
-async function speakText(text){try{const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text.slice(0,1500)})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Speech unavailable');const audio=new Audio(`data:audio/mpeg;base64,${d.audio}`);awa
+async function speakText(text){try{const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text.slice(0,1500)})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Speech unavailable');const audio=new Audio(`data:audio/mpeg;base64,${d.audio}`);await audio.play();return true}catch(e){showToast(e.message);return false}}
+$('exportButton')?.addEventListener('click',()=>{
+ const chat=activeChat();if(!chat?.messages?.length){showToast('No conversation to export');return}
+ const content=chat.messages.map(m=>`${m.role==='user'?'You':'Danken AI'}:\n${m.content}`).join('\n\n---\n\n');
+ const blob=new Blob([`# ${chat.title||'Danken AI conversation'}\n\n${content}`],{type:'text/markdown'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='danken-ai-conversation.md';a.click();URL.revokeObjectURL(url);
+});
+
+$('chatForm').addEventListener('submit', e => { e.preventDefault(); sendMessage($('promptInput').value); });
+$('promptInput').addEventListener('input', () => { updateCounter(); const el = $('promptInput'); el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight,160)}px`; });
+$('promptInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatForm').requestSubmit(); } });
+document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => { $('promptInput').value = button.dataset.prompt; updateCounter(); $('promptInput').focus(); $('promptInput').style.height = 'auto'; $('promptInput').style.height = `${$('promptInput').scrollHeight}px`; }));
+$('newChat').addEventListener('click', newChat); $('homeLink').addEventListener('click', newChat);
+$('clearHistory').addEventListener('click', () => { if (!chats.length) return; if (confirm('Delete all saved conversations from this browser?')) { chats = []; activeChatId = null; saveChats(); newChat(); showToast('Local chat history cleared'); } });
+$('openSidebar').addEventListener('click', () => { $('sidebar').classList.add('open'); $('scrim').classList.add('show'); }); $('closeSidebar').addEventListener('click', closeSidebar); $('scrim').addEventListener('click', closeSidebar);
+$('aboutButton').addEventListener('click', () => $('aboutDialog').showModal()); $('closeAbout').addEventListener('click', () => $('aboutDialog').close()); $('aboutOk').addEventListener('click', () => $('aboutDialog').close());
+$('shareButton').addEventListener('click', async () => { try { if (navigator.share) await navigator.share({ title: 'Danken AI', text: 'Meet Danken AI — your assistant for questions, ideas, learning, and getting things done.', url: location.href }); else { await navigator.clipboard.writeText(location.href); showToast('Website link copied'); } } catch (e) { if (e?.name !== 'AbortError') showToast('Sharing is not available here yet.'); } });
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); newChat(); } if (e.key === 'Escape') closeSidebar(); });
+async function checkStatus() { try { const r = await fetch('/api/status'); const s = await r.json(); $('connectionLabel').textContent = s.ready ? `Connected · ${s.provider}` : 'AI setup needed'; $('connectionLabel').style.color = s.ready ? '#9b91c6' : '#d8a87d'; } catch { $('connectionLabel').textContent = 'Server unavailable'; } }
+renderHistory(); checkStatus();
+$('sendButton').hidden=!$('promptInput').value.trim();$('voiceModeButton').hidden=!!$('promptInput').value.trim();
+if (chats.length) { const latest = chats.slice().sort((a,b)=>b.updatedAt-a.updatedAt)[0]; if (latest?.messages?.length) loadChat(latest.id); }
